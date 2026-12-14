@@ -1,9 +1,17 @@
 "use client";
 
-import { Building2, ChevronRight, Menu, UserRound, Users } from "lucide-react";
+import {
+  Building2,
+  ChevronRight,
+  Hospital,
+  Menu,
+  UserRound,
+  Users,
+} from "lucide-react";
 import { useState } from "react";
 import { DonorManagement } from "./DonorManagement";
 import { RecipientManagement } from "./RecipientManagement";
+import { HospitalManagement } from "./HospitalManagement";
 import BloodBankManagement from "./BloodBankManagement";
 import { BrandHeader } from "@/app/components/layout/BrandHeader";
 import { PoweredByFooter } from "@/app/components/common/PoweredBy";
@@ -20,7 +28,7 @@ import {
   useNavigationGuard,
 } from "@/contexts/NavigationGuardContext";
 
-type ActiveSection = "blood-bank" | "donor" | "recipient";
+type ActiveSection = "blood-bank" | "donor" | "recipient" | "hospital";
 
 interface NavigationItem {
   id: ActiveSection;
@@ -47,6 +55,12 @@ const navigationItems: NavigationItem[] = [
     tKey: "recipient.recipient",
     subKey: "superAdmin.recipientNavSub",
     icon: UserRound,
+  },
+  {
+    id: "hospital",
+    tKey: "superAdmin.hospitals",
+    subKey: "superAdmin.hospitalsNavSub",
+    icon: Hospital,
   },
 ];
 
@@ -93,6 +107,9 @@ function SuperAdminDashboardContent() {
 
       case "recipient":
         return <RecipientManagement />;
+
+      case "hospital":
+        return <HospitalManagement />;
 
       case "blood-bank":
       default:

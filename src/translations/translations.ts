@@ -332,6 +332,8 @@ export const translations = {
       bloodBankNavSub: "Centres & availability",
       donorNavSub: "Registered donors",
       recipientNavSub: "Blood requests",
+      hospitals: "Hospitals",
+      hospitalsNavSub: "Hospital list & blood policy",
 
       bloodBanksStat: "Blood Banks",
       bloodComponentsStat: "Blood Components",
@@ -951,6 +953,8 @@ export const translations = {
       bloodBankNavSub: "ಕೇಂದ್ರಗಳು ಮತ್ತು ಲಭ್ಯತೆ",
       donorNavSub: "ನೋಂದಾಯಿತ ರಕ್ತದಾನಿಗಳು",
       recipientNavSub: "ರಕ್ತದ ಮನವಿಗಳು",
+      hospitals: "ಆಸ್ಪತ್ರೆಗಳು",
+      hospitalsNavSub: "ಆಸ್ಪತ್ರೆ ಪಟ್ಟಿ ಮತ್ತು ರಕ್ತ ನೀತಿ",
 
       lowStockCentresStat: "ಕಡಿಮೆ ಸ್ಟಾಕ್ ಕೇಂದ್ರಗಳು",
       searchBloodCentre: "ಹೆಸರು, ನಗರ, ಪಿನ್‌ಕೋಡ್, ಇಮೇಲ್ ಮೂಲಕ ಹುಡುಕಿ...",
