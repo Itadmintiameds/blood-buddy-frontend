@@ -264,6 +264,8 @@ export const translations = {
       enterUnitsRequired: "Enter units required",
       age: "Age",
       enterAge: "Enter age in years",
+      hospital: "Hospital",
+      otherHospital: "Other hospital (type the name below)",
       hospitalNameOptional: "Hospital Name (Optional)",
       enterHospitalName: "Enter hospital name",
       hospitalAddressOptional: "Hospital Address (Optional)",
@@ -276,6 +278,10 @@ export const translations = {
       requestReferenceId: "Your request reference ID is #{id}.",
       noCentreMatched:
         "No blood centre has matched your request yet. Our team will arrange a donor for you.",
+      hospitalOwnBloodBank:
+        "{hospital} uses only its own blood bank, so we have not shared other blood centres. Our team will arrange a donor for you.",
+      hospitalOwnBloodBankNote:
+        "This hospital uses only its own blood bank. We will not share other blood centres; our team will arrange a donor for you.",
       helplineCall: "For urgent help, call our helpline: {number}",
       consentStatement:
         "I confirm the details above are accurate and I agree to them being shared to arrange this blood request.",
@@ -874,6 +880,8 @@ export const translations = {
       enterUnitsRequired: "ಅಗತ್ಯವಿರುವ ಯೂನಿಟ್‌ಗಳನ್ನು ನಮೂದಿಸಿ",
       age: "ವಯಸ್ಸು",
       enterAge: "ವಯಸ್ಸನ್ನು ವರ್ಷಗಳಲ್ಲಿ ನಮೂದಿಸಿ",
+      hospital: "ಆಸ್ಪತ್ರೆ",
+      otherHospital: "ಇತರೆ ಆಸ್ಪತ್ರೆ (ಕೆಳಗೆ ಹೆಸರನ್ನು ನಮೂದಿಸಿ)",
       hospitalNameOptional: "ಆಸ್ಪತ್ರೆಯ ಹೆಸರು (ಐಚ್ಛಿಕ)",
       enterHospitalName: "ಆಸ್ಪತ್ರೆಯ ಹೆಸರನ್ನು ನಮೂದಿಸಿ",
       hospitalAddressOptional: "ಆಸ್ಪತ್ರೆಯ ವಿಳಾಸ (ಐಚ್ಛಿಕ)",
@@ -886,6 +894,10 @@ export const translations = {
       requestReferenceId: "ನಿಮ್ಮ ಮನವಿ ಉಲ್ಲೇಖ ಐಡಿ #{id}.",
       noCentreMatched:
         "ನಿಮ್ಮ ಮನವಿಗೆ ಇನ್ನೂ ಯಾವುದೇ ರಕ್ತ ಕೇಂದ್ರ ಹೊಂದಿಕೆಯಾಗಿಲ್ಲ. ನಮ್ಮ ತಂಡವು ನಿಮಗಾಗಿ ರಕ್ತದಾನಿಯನ್ನು ವ್ಯವಸ್ಥೆ ಮಾಡುತ್ತದೆ.",
+      hospitalOwnBloodBank:
+        "{hospital} ತನ್ನದೇ ರಕ್ತ ನಿಧಿಯನ್ನು ಮಾತ್ರ ಬಳಸುತ್ತದೆ, ಆದ್ದರಿಂದ ಇತರ ರಕ್ತ ಕೇಂದ್ರಗಳ ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಂಡಿಲ್ಲ. ನಮ್ಮ ತಂಡವು ನಿಮಗಾಗಿ ರಕ್ತದಾನಿಯನ್ನು ವ್ಯವಸ್ಥೆ ಮಾಡುತ್ತದೆ.",
+      hospitalOwnBloodBankNote:
+        "ಈ ಆಸ್ಪತ್ರೆಯು ತನ್ನದೇ ರಕ್ತ ನಿಧಿಯನ್ನು ಮಾತ್ರ ಬಳಸುತ್ತದೆ. ಇತರ ರಕ್ತ ಕೇಂದ್ರಗಳ ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳುವುದಿಲ್ಲ; ನಮ್ಮ ತಂಡವು ನಿಮಗಾಗಿ ರಕ್ತದಾನಿಯನ್ನು ವ್ಯವಸ್ಥೆ ಮಾಡುತ್ತದೆ.",
       helplineCall: "ತುರ್ತು ಸಹಾಯಕ್ಕಾಗಿ ನಮ್ಮ ಸಹಾಯವಾಣಿಗೆ ಕರೆ ಮಾಡಿ: {number}",
       consentStatement:
         "ಮೇಲಿನ ವಿವರಗಳು ನಿಖರವಾಗಿವೆ ಎಂದು ನಾನು ದೃಢೀಕರಿಸುತ್ತೇನೆ ಮತ್ತು ಈ ರಕ್ತದ ಮನವಿಯನ್ನು ವ್ಯವಸ್ಥೆ ಮಾಡಲು ಅವುಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಲು ನಾನು ಒಪ್ಪುತ್ತೇನೆ.",

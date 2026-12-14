@@ -181,7 +181,7 @@ export interface SuperAdminBloodRequestCentre {
 // (bloodbuddy.backend.dto.request.BloodRequestUpdateRequest). A full
 // replacement — omitted optional fields are cleared. Changing the blood group,
 // component or location of an open request makes the backend re-match centres
-// and re-send the recipient the centre details.
+// and re-send the recipient the centre details; so does changing the hospital.
 export interface UpdateBloodRequestInput {
   recipientName: string;
   mobileNumber: string;
@@ -189,6 +189,8 @@ export interface UpdateBloodRequestInput {
   bloodComponentId: number;
   requiredUnits: number;
   age?: number;
+  // A listed hospital; omitted for an unlisted one (unlinks any listed hospital).
+  hospitalId?: number;
   hospitalName?: string;
   address?: string;
   city: string;
@@ -201,7 +203,10 @@ export interface SuperAdminBloodRequestDetail extends SuperAdminBloodRequestSumm
   bloodGroupId: number;
   bloodComponentId: number;
   age: number | null;
+  hospitalId: number | null;
   hospitalName: string | null;
+  // False when the hospital only uses its own blood bank; null if unlisted.
+  hospitalAcceptsExternalBlood: boolean | null;
   address: string | null;
   remarks: string | null;
   matchedCentres: SuperAdminBloodRequestCentre[];

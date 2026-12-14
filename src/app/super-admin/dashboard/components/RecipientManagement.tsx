@@ -53,6 +53,7 @@ import { formatFileSize } from "@/services/recipient/prescriptionUploadService";
 import {
   getBloodComponents,
   getBloodGroups,
+  getHospitals,
 } from "@/services/master/masterService";
 import { getApiErrorMessage } from "@/services/api/client";
 import { useExitTransition } from "@/app/hooks/useExitTransition";
@@ -67,6 +68,7 @@ import type { RecipientRequestInput } from "@/types/recipient/receipientTypes";
 import type {
   MasterBloodComponent,
   MasterBloodGroup,
+  MasterHospital,
 } from "@/types/master.types";
 import { reactivateDonor } from "@/services/bloodCenter/superAdmin/dashboardService";
 import { StatGrid, StatTile } from "@/app/components/ui/StatTile";
@@ -198,6 +200,7 @@ export function RecipientManagement() {
   const [masterComponents, setMasterComponents] = useState<
     MasterBloodComponent[]
   >([]);
+  const [masterHospitals, setMasterHospitals] = useState<MasterHospital[]>([]);
 
   // Debounce the search box so typing fires one request, not one per keystroke.
   useEffect(() => {
@@ -310,11 +313,17 @@ export function RecipientManagement() {
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([getBloodGroups(), getBloodComponents()])
-      .then(([groups, components]) => {
+    Promise.all([
+      getBloodGroups(),
+      getBloodComponents(),
+      // Without the list the hospital name is simply typed in.
+      getHospitals().catch(() => [] as MasterHospital[]),
+    ])
+      .then(([groups, components, hospitals]) => {
         if (!cancelled) {
           setMasterGroups(groups);
           setMasterComponents(components);
+          setMasterHospitals(hospitals);
         }
       })
       .catch(() => {
@@ -896,6 +905,7 @@ export function RecipientManagement() {
           bloodRequestId={openRequestId}
           bloodGroups={masterGroups}
           bloodComponents={masterComponents}
+          hospitals={masterHospitals}
           onClose={() => setOpenRequestId(null)}
           onChanged={(updated) => {
             setRequests((current) =>
@@ -925,6 +935,7 @@ export function RecipientManagement() {
         <LogRequestModal
           bloodGroups={masterGroups}
           bloodComponents={masterComponents}
+          hospitals={masterHospitals}
           onClose={() => setLogRequestOpen(false)}
           onSaved={() => {
             setLogRequestOpen(false);
@@ -945,11 +956,13 @@ export function RecipientManagement() {
 function LogRequestModal({
   bloodGroups,
   bloodComponents,
+  hospitals,
   onClose,
   onSaved,
 }: {
   bloodGroups: MasterBloodGroup[];
   bloodComponents: MasterBloodComponent[];
+  hospitals: MasterHospital[];
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -968,6 +981,13 @@ function LogRequestModal({
   const enter6DigitPinCode = useBilingualText("common.enter6DigitPinCode");
 
   const [submitError, setSubmitError] = useState("");
+  // "" means a hospital that is not in the list; its name is typed instead.
+  const [selectedHospitalId, setSelectedHospitalId] = useState<number | "">(
+    "",
+  );
+  const selectedHospital =
+    hospitals.find((hospital) => hospital.hospitalId === selectedHospitalId) ??
+    null;
 
   // Per-component unit ceilings (PRBC 6, Whole Blood 3, Platelets/Frozen Plasma
   // 12, SDP none) — same rule the recipient self-service form enforces.
@@ -1004,6 +1024,31 @@ function LogRequestModal({
     defaultValues: { ...emptyRecipientForm, consentAccepted: false },
   });
 
+  // Picking a listed hospital fills in its address; the fields stay editable.
+  const handleHospitalChange = (value: string) => {
+    const hospitalId = value ? Number(value) : "";
+    setSelectedHospitalId(hospitalId);
+
+    const hospital = hospitals.find((h) => h.hospitalId === hospitalId);
+    const fill = { shouldValidate: true, shouldDirty: true } as const;
+    if (hospital) {
+      setValue("hospitalName", hospital.hospitalName, fill);
+      setValue("address", hospital.address ?? "", fill);
+      setValue("district", hospital.district, fill);
+      setValue("city", hospital.city, fill);
+      setValue("pincode", hospital.pincode ?? "", fill);
+    } else {
+      // Other hospital: start the hospital fields empty so they are typed in,
+      // rather than keeping the previous hospital's address.
+      const clear = { shouldValidate: false, shouldDirty: true } as const;
+      setValue("hospitalName", "", clear);
+      setValue("address", "", clear);
+      setValue("district", "", clear);
+      setValue("city", "", clear);
+      setValue("pincode", "", clear);
+    }
+  };
+
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError("");
 
@@ -1021,6 +1066,7 @@ function LogRequestModal({
         bloodComponentId: Number(normalized.bloodComponentId),
         requiredUnits: Number(normalized.requiredUnits),
         age: Number(normalized.age),
+        hospitalId: selectedHospital?.hospitalId,
         hospitalName: normalized.hospitalName || undefined,
         address: normalized.address || undefined,
         city: normalized.city,
@@ -1252,12 +1298,64 @@ function LogRequestModal({
               {...register("requiredUnits")}
             />
 
-            <FormInput
-              icon={MapPin}
-              label="Hospital Name (optional)"
-              error={errors.hospitalName?.message}
-              {...register("hospitalName")}
-            />
+            {hospitals.length > 0 && (
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="log-request-hospital"
+                  className="mb-1.5 block text-[13px] font-medium leading-4 text-[var(--color-text-body)]"
+                >
+                  Hospital
+                </label>
+
+                <div className="relative">
+                  <select
+                    id="log-request-hospital"
+                    value={selectedHospitalId}
+                    onChange={(event) => handleHospitalChange(event.target.value)}
+                    aria-describedby={
+                      selectedHospital?.acceptsExternalBlood === false
+                        ? "log-request-hospital-note"
+                        : undefined
+                    }
+                    className="h-11 w-full appearance-none rounded-lg border border-[var(--color-border)] bg-white pl-3.5 pr-9 text-[14px] outline-none transition-all duration-200 focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/20"
+                  >
+                    <option value="">Other hospital (type the name below)</option>
+                    {hospitals.map((hospital) => (
+                      <option key={hospital.hospitalId} value={hospital.hospitalId}>
+                        {hospital.hospitalName}
+                      </option>
+                    ))}
+                  </select>
+
+                  <ChevronDown
+                    size={16}
+                    strokeWidth={1.8}
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-quaternary)]"
+                  />
+                </div>
+
+                {selectedHospital?.acceptsExternalBlood === false && (
+                  <p
+                    id="log-request-hospital-note"
+                    className="mt-1 text-[12px] text-[var(--color-text-placeholder-alt)]"
+                  >
+                    This hospital uses only its own blood bank. No blood centre
+                    details will be sent; the request goes to donor outreach.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* A listed hospital supplies its own name, so the box is only for
+                one that is not in the list. */}
+            {!selectedHospital && (
+              <FormInput
+                icon={MapPin}
+                label="Hospital Name (optional)"
+                error={errors.hospitalName?.message}
+                {...register("hospitalName")}
+              />
+            )}
 
             <div className="sm:col-span-2">
               <FormInput
@@ -1369,12 +1467,14 @@ function EditBloodRequestModal({
   detail,
   bloodGroups,
   bloodComponents,
+  hospitals,
   onClose,
   onSaved,
 }: {
   detail: SuperAdminBloodRequestDetail;
   bloodGroups: MasterBloodGroup[];
   bloodComponents: MasterBloodComponent[];
+  hospitals: MasterHospital[];
   onClose: () => void;
   onSaved: (updated: SuperAdminBloodRequestDetail) => void;
 }) {
@@ -1393,6 +1493,36 @@ function EditBloodRequestModal({
   const enter6DigitPinCode = useBilingualText("common.enter6DigitPinCode");
 
   const [submitError, setSubmitError] = useState("");
+
+  // The active hospital list, plus the request's own hospital if it has since
+  // been deactivated, so the current link still shows and can be kept.
+  const hospitalOptions = useMemo<MasterHospital[]>(() => {
+    if (
+      detail.hospitalId == null ||
+      hospitals.some((hospital) => hospital.hospitalId === detail.hospitalId)
+    ) {
+      return hospitals;
+    }
+    return [
+      ...hospitals,
+      {
+        hospitalId: detail.hospitalId,
+        hospitalName: detail.hospitalName ?? `Hospital #${detail.hospitalId}`,
+        city: detail.city,
+        district: detail.district,
+        acceptsExternalBlood: detail.hospitalAcceptsExternalBlood !== false,
+      },
+    ];
+  }, [hospitals, detail]);
+
+  // "" means a hospital that is not in the list; its name is typed instead.
+  const [selectedHospitalId, setSelectedHospitalId] = useState<number | "">(
+    detail.hospitalId ?? "",
+  );
+  const selectedHospital =
+    hospitalOptions.find(
+      (hospital) => hospital.hospitalId === selectedHospitalId,
+    ) ?? null;
 
   // Only open requests are re-matched by the backend when matching inputs change.
   const isOpenRequest =
@@ -1413,6 +1543,7 @@ function EditBloodRequestModal({
     handleSubmit,
     trigger,
     getValues,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<RecipientRequestInput>({
     resolver: zodResolver(schema) as Resolver<RecipientRequestInput>,
@@ -1433,6 +1564,32 @@ function EditBloodRequestModal({
     },
   });
 
+  // Picking a listed hospital fills in its address; the fields stay editable.
+  // A deactivated hospital kept from the request has no address to fill in.
+  const handleHospitalChange = (value: string) => {
+    const hospitalId = value ? Number(value) : "";
+    setSelectedHospitalId(hospitalId);
+
+    const hospital = hospitals.find((h) => h.hospitalId === hospitalId);
+    const fill = { shouldValidate: true, shouldDirty: true } as const;
+    if (hospital) {
+      setValue("hospitalName", hospital.hospitalName, fill);
+      setValue("address", hospital.address ?? "", fill);
+      setValue("district", hospital.district, fill);
+      setValue("city", hospital.city, fill);
+      setValue("pincode", hospital.pincode ?? "", fill);
+    } else if (hospitalId === "") {
+      // Other hospital: start the hospital fields empty so they are typed in,
+      // rather than keeping the previous hospital's address.
+      const clear = { shouldValidate: false, shouldDirty: true } as const;
+      setValue("hospitalName", "", clear);
+      setValue("address", "", clear);
+      setValue("district", "", clear);
+      setValue("city", "", clear);
+      setValue("pincode", "", clear);
+    }
+  };
+
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError("");
 
@@ -1446,6 +1603,7 @@ function EditBloodRequestModal({
         bloodComponentId: Number(normalized.bloodComponentId),
         requiredUnits: Number(normalized.requiredUnits),
         age: normalized.age ? Number(normalized.age) : undefined,
+        hospitalId: selectedHospital?.hospitalId,
         hospitalName: normalized.hospitalName || undefined,
         address: normalized.address || undefined,
         city: normalized.city,
@@ -1673,12 +1831,64 @@ function EditBloodRequestModal({
               {...register("requiredUnits")}
             />
 
-            <FormInput
-              icon={MapPin}
-              label="Hospital Name (optional)"
-              error={errors.hospitalName?.message}
-              {...register("hospitalName")}
-            />
+            {hospitalOptions.length > 0 && (
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="edit-request-hospital"
+                  className="mb-1.5 block text-[13px] font-medium leading-4 text-[var(--color-text-body)]"
+                >
+                  Hospital
+                </label>
+
+                <div className="relative">
+                  <select
+                    id="edit-request-hospital"
+                    value={selectedHospitalId}
+                    onChange={(event) => handleHospitalChange(event.target.value)}
+                    aria-describedby={
+                      selectedHospital?.acceptsExternalBlood === false
+                        ? "edit-request-hospital-note"
+                        : undefined
+                    }
+                    className="h-11 w-full appearance-none rounded-lg border border-[var(--color-border)] bg-white pl-3.5 pr-9 text-[14px] outline-none transition-all duration-200 focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/20"
+                  >
+                    <option value="">Other hospital (type the name below)</option>
+                    {hospitalOptions.map((hospital) => (
+                      <option key={hospital.hospitalId} value={hospital.hospitalId}>
+                        {hospital.hospitalName}
+                      </option>
+                    ))}
+                  </select>
+
+                  <ChevronDown
+                    size={16}
+                    strokeWidth={1.8}
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-quaternary)]"
+                  />
+                </div>
+
+                {selectedHospital?.acceptsExternalBlood === false && (
+                  <p
+                    id="edit-request-hospital-note"
+                    className="mt-1 text-[12px] text-[var(--color-text-placeholder-alt)]"
+                  >
+                    This hospital uses only its own blood bank. No blood centre
+                    details will be sent; the request goes to donor outreach.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* A listed hospital supplies its own name, so the box is only for
+                one that is not in the list. */}
+            {!selectedHospital && (
+              <FormInput
+                icon={MapPin}
+                label="Hospital Name (optional)"
+                error={errors.hospitalName?.message}
+                {...register("hospitalName")}
+              />
+            )}
 
             <div className="sm:col-span-2">
               <FormInput
@@ -1722,9 +1932,10 @@ function EditBloodRequestModal({
               <p className="flex items-start gap-1.5 text-[12px] text-[var(--color-text-placeholder-alt)] sm:col-span-2">
                 <AlertCircle size={14} className="mt-px shrink-0" />
                 <span>
-                  Changing the blood group, component or location re-matches
-                  blood centres and sends the recipient the updated centre
-                  details.
+                  Changing the hospital, blood group, component or location
+                  re-matches blood centres and sends the recipient the updated
+                  centre details (none for a hospital that uses only its own
+                  blood bank).
                 </span>
               </p>
             )}
@@ -1778,12 +1989,14 @@ function BloodRequestDetailModal({
   bloodRequestId,
   bloodGroups,
   bloodComponents,
+  hospitals,
   onClose,
   onChanged,
 }: {
   bloodRequestId: number;
   bloodGroups: MasterBloodGroup[];
   bloodComponents: MasterBloodComponent[];
+  hospitals: MasterHospital[];
   onClose: () => void;
   onChanged: (detail: SuperAdminBloodRequestDetail) => void;
 }) {
@@ -2373,6 +2586,7 @@ function BloodRequestDetailModal({
           detail={detail}
           bloodGroups={bloodGroups}
           bloodComponents={bloodComponents}
+          hospitals={hospitals}
           onClose={() => setEditOpen(false)}
           onSaved={(updated) => {
             setDetail(updated);

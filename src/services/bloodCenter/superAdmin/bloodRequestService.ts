@@ -45,7 +45,9 @@ interface BloodRequestDetailResponse extends BloodRequestSummaryResponse {
   bloodGroupId: number;
   bloodComponentId: number;
   age: number | null;
+  hospitalId: number | null;
   hospitalName: string | null;
+  hospitalAcceptsExternalBlood: boolean | null;
   address: string | null;
   remarks: string | null;
   matchedCentres: BloodCentreResponse[];
@@ -132,7 +134,9 @@ function toDetail(
     bloodGroupId: response.bloodGroupId,
     bloodComponentId: response.bloodComponentId,
     age: response.age,
+    hospitalId: response.hospitalId ?? null,
     hospitalName: response.hospitalName,
+    hospitalAcceptsExternalBlood: response.hospitalAcceptsExternalBlood ?? null,
     address: response.address,
     remarks: response.remarks,
     matchedCentres: (response.matchedCentres ?? []).map(toCentre),

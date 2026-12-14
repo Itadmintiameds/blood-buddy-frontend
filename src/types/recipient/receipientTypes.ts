@@ -27,6 +27,8 @@ export interface BloodRequestPayload {
   bloodComponentId: number;
   requiredUnits: number;
   age?: number;
+  // A listed hospital (GET /public/masters/hospitals); omitted for one typed in.
+  hospitalId?: number;
   hospitalName?: string;
   address?: string;
   city: string;
@@ -55,6 +57,9 @@ export interface BloodRequestResponse {
   bloodRequestId: number;
   matched: boolean;
   matchedCentreCount: number;
+  // True when the chosen hospital only uses its own blood bank, so no blood
+  // centre details are sent.
+  hospitalUsesOwnBloodBank?: boolean;
   message: string;
 }
 

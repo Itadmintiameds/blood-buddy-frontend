@@ -44,12 +44,14 @@ import { saveLastRecipientPincode } from "@/services/recipient/recipientSessionS
 import {
   getBloodComponents,
   getBloodGroups,
+  getHospitals,
 } from "@/services/master/masterService";
 import { getApiErrorMessage } from "@/services/api/client";
 import { HELPLINE_NUMBER } from "@/config/support";
 import type {
   MasterBloodComponent,
   MasterBloodGroup,
+  MasterHospital,
 } from "@/types/master.types";
 import {
   Bilingual,
@@ -68,6 +70,7 @@ export function RecipientRegistrationForm() {
   );
   const enterUnitsRequired = useBilingualText("recipient.enterUnitsRequired");
   const enterAge = useBilingualText("recipient.enterAge");
+  const otherHospitalText = useBilingualText("recipient.otherHospital");
   const enterHospitalName = useBilingualText("recipient.enterHospitalName");
   const enterHospitalAddress = useBilingualText(
     "recipient.enterHospitalAddress",
@@ -83,6 +86,7 @@ export function RecipientRegistrationForm() {
   const [bloodComponents, setBloodComponents] = useState<
     MasterBloodComponent[]
   >([]);
+  const [hospitals, setHospitals] = useState<MasterHospital[]>([]);
   const [mastersLoading, setMastersLoading] = useState(true);
   const [successResult, setSuccessResult] =
     useState<BloodRequestResponse | null>(null);
@@ -108,6 +112,13 @@ export function RecipientRegistrationForm() {
   const [selectedBloodComponentId, setSelectedBloodComponentId] = useState<
     number | ""
   >("");
+  // "" means a hospital that is not in the list; its name is typed instead.
+  const [selectedHospitalId, setSelectedHospitalId] = useState<number | "">(
+    "",
+  );
+  const selectedHospital =
+    hospitals.find((hospital) => hospital.hospitalId === selectedHospitalId) ??
+    null;
 
   // Per-component unit ceilings (PRBC 6, Whole Blood 3, Platelets/Frozen Plasma
   // 12, SDP none), rebuilt once the master component list arrives.
@@ -149,14 +160,20 @@ export function RecipientRegistrationForm() {
     async function loadMasters() {
       setMastersLoading(true);
       try {
-        const [groups, components] = await Promise.all([
+        const [groups, components, hospitalList] = await Promise.all([
           getBloodGroups(),
           getBloodComponents(),
+          // The form still works without the list: the hospital is typed in.
+          getHospitals().catch((error) => {
+            console.error("Load hospitals error:", error);
+            return [] as MasterHospital[];
+          }),
         ]);
 
         if (!cancelled) {
           setBloodGroups(groups);
           setBloodComponents(components);
+          setHospitals(hospitalList);
         }
       } catch (error) {
         console.error("Load masters error:", error);
@@ -171,6 +188,31 @@ export function RecipientRegistrationForm() {
       cancelled = true;
     };
   }, []);
+
+  // Picking a listed hospital fills in its address; the fields stay editable.
+  const handleHospitalChange = (value: string) => {
+    const hospitalId = value ? Number(value) : "";
+    setSelectedHospitalId(hospitalId);
+
+    const hospital = hospitals.find((h) => h.hospitalId === hospitalId);
+    const fill = { shouldValidate: true, shouldDirty: true } as const;
+    if (hospital) {
+      setValue("hospitalName", hospital.hospitalName, fill);
+      setValue("address", hospital.address ?? "", fill);
+      setValue("district", hospital.district, fill);
+      setValue("city", hospital.city, fill);
+      setValue("pincode", hospital.pincode ?? "", fill);
+    } else {
+      // Other hospital: start the hospital fields empty so they are typed in,
+      // rather than keeping the previous hospital's address.
+      const clear = { shouldValidate: false, shouldDirty: true } as const;
+      setValue("hospitalName", "", clear);
+      setValue("address", "", clear);
+      setValue("district", "", clear);
+      setValue("city", "", clear);
+      setValue("pincode", "", clear);
+    }
+  };
 
   const onSubmit = async (rawData: RecipientRequestInput) => {
     setSubmitError(null);
@@ -189,6 +231,7 @@ export function RecipientRegistrationForm() {
         bloodComponentId: Number(data.bloodComponentId),
         requiredUnits: Number(data.requiredUnits),
         age: Number(data.age),
+        hospitalId: selectedHospital?.hospitalId,
         hospitalName: data.hospitalName || undefined,
         address: data.address || undefined,
         city: data.city,
@@ -465,16 +508,74 @@ export function RecipientRegistrationForm() {
             error={errors.age?.message}
           />
 
-          <FormInput
-            id="hospitalName"
-            icon={Hospital}
-            label={<Bilingual tKey="recipient.hospitalNameOptional" as="span" />}
-            placeholder={enterHospitalName}
-            maxLength={150}
-            autoComplete="off"
-            {...register("hospitalName")}
-            error={errors.hospitalName?.message}
-          />
+          {hospitals.length > 0 && (
+            <div className="w-full">
+              <label
+                htmlFor="hospitalId"
+                className="mb-1.5 flex items-start gap-0.5 text-[13px] font-medium leading-4 text-[var(--color-text-body)]"
+              >
+                <Bilingual tKey="recipient.hospital" as="span" />
+              </label>
+
+              <div className="relative">
+                <Hospital
+                  size={18}
+                  strokeWidth={1.5}
+                  className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-[var(--color-primary)]"
+                />
+
+                <select
+                  id="hospitalId"
+                  value={selectedHospitalId}
+                  onChange={(event) => handleHospitalChange(event.target.value)}
+                  aria-describedby={
+                    selectedHospital?.acceptsExternalBlood === false
+                      ? "hospitalId-note"
+                      : undefined
+                  }
+                  className="h-11 w-full appearance-none rounded-lg border border-[var(--color-border)] bg-[var(--color-white)] pl-10 pr-10 text-[14px] font-normal text-[var(--color-text-body)] outline-none transition-all duration-200 focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/15"
+                >
+                  <option value="">{otherHospitalText}</option>
+                  {hospitals.map((hospital) => (
+                    <option key={hospital.hospitalId} value={hospital.hospitalId}>
+                      {hospital.hospitalName}
+                    </option>
+                  ))}
+                </select>
+
+                <ChevronDown
+                  size={17}
+                  strokeWidth={1.8}
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-primary)]"
+                />
+              </div>
+
+              {selectedHospital?.acceptsExternalBlood === false && (
+                <div id="hospitalId-note" className="mt-1.5 px-1">
+                  <Bilingual
+                    tKey="recipient.hospitalOwnBloodBankNote"
+                    as="p"
+                    className="text-[12px] leading-4 text-[var(--color-text-placeholder-alt)]"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* A listed hospital supplies its own name, so the box is only for
+              one that is not in the list. */}
+          {!selectedHospital && (
+            <FormInput
+              id="hospitalName"
+              icon={Hospital}
+              label={<Bilingual tKey="recipient.hospitalNameOptional" as="span" />}
+              placeholder={enterHospitalName}
+              maxLength={150}
+              autoComplete="off"
+              {...register("hospitalName")}
+              error={errors.hospitalName?.message}
+            />
+          )}
 
           {/* Address, district and city are the hospital's (where the blood
               is needed), so the browser's own address autofill stays off. */}
@@ -588,6 +689,14 @@ export function RecipientRegistrationForm() {
             <>
               {successResult.matched ? (
                 <span className="block">{successResult.message}</span>
+              ) : successResult.hospitalUsesOwnBloodBank ? (
+                <Bilingual
+                  tKey="recipient.hospitalOwnBloodBank"
+                  params={{ hospital: selectedHospital?.hospitalName ?? "" }}
+                  as="span"
+                  className="block"
+                  enClassName="mt-1 block text-[clamp(12.5px,3.4vw,13.5px)] font-medium leading-relaxed text-[var(--color-text-muted)]"
+                />
               ) : (
                 <Bilingual
                   tKey="recipient.noCentreMatched"
