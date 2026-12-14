@@ -1,7 +1,6 @@
 "use client";
 
 import { Droplets } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { BrandHeader } from "@/app/components/layout/BrandHeader";
@@ -19,8 +18,6 @@ export function DonorLandingScreen() {
     <ScreenShell>
       <BrandHeader
         title={<Bilingual tKey="donor.donorModule" as="span" />}
-        showBackButton
-        backHref="/welcome"
       />
 
       {/* max-sm: lift the small second-language lines from 0.68em (about 9px) to 11px. */}
@@ -56,16 +53,6 @@ export function DonorLandingScreen() {
             />
           </AppButton>
         </div>
-
-        <Link
-          href="/welcome"
-          className="mt-4 flex min-h-10 items-center px-3 text-[13px] text-[var(--color-primary)] transition hover:underline sm:mt-6"
-        >
-          <BilingualInline
-            tKey="common.returnToWelcome"
-            enClassName="mt-0.5 text-[0.68em] font-normal leading-tight text-[var(--color-primary)]/70"
-          />
-        </Link>
       </section>
     </ScreenShell>
   );
