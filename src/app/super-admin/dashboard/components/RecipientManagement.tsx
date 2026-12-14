@@ -6,6 +6,9 @@ import {
   CheckCircle2,
   ChevronDown,
   Droplets,
+  ExternalLink,
+  FileText,
+  ImageIcon,
   Loader2,
   MapPin,
   Pencil,
@@ -28,6 +31,7 @@ import type {
   SuperAdminBloodRequestStats,
   SuperAdminBloodRequestSummary,
   SuperAdminDonor,
+  SuperAdminPrescription,
 } from "@/types/bloodCenter/superAdmin/superAdminTypes";
 import {
   closeBloodRequest,
@@ -44,6 +48,8 @@ import {
   submitBloodRequest,
 } from "@/services/recipient/recipientRequestService";
 import { useConsentForm } from "@/app/hooks/useConsentForm";
+import { usePrescriptionFiles } from "@/app/hooks/usePrescriptionFiles";
+import { formatFileSize } from "@/services/recipient/prescriptionUploadService";
 import {
   getBloodComponents,
   getBloodGroups,
@@ -66,6 +72,7 @@ import { reactivateDonor } from "@/services/bloodCenter/superAdmin/dashboardServ
 import { StatGrid, StatTile } from "@/app/components/ui/StatTile";
 import { FormInput } from "@/app/components/ui/FormInput";
 import { ConsentCheckbox } from "@/app/components/ui/ConsentCheckbox";
+import { PrescriptionPicker } from "@/app/components/ui/PrescriptionPicker";
 import { ConfirmDialog } from "@/app/components/ui/ConfirmDialog";
 import { HeaderEditButton } from "@/app/components/ui/HeaderEditButton";
 import { SuccessModal } from "@/app/components/ui/SuccessModal";
@@ -981,6 +988,8 @@ function LogRequestModal({
     reload: reloadConsent,
   } = useConsentForm(getRecipientConsentForm);
 
+  const prescriptions = usePrescriptionFiles();
+
   const {
     register,
     handleSubmit,
@@ -998,11 +1007,13 @@ function LogRequestModal({
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError("");
 
-    if (!consent) return;
+    if (!consent || !prescriptions.requireFiles()) return;
 
     const normalized = normalizeRecipientForm(values);
 
     try {
+      const prescriptionKeys = await prescriptions.upload();
+
       await submitBloodRequest({
         recipientName: normalized.patientName,
         mobileNumber: normalized.mobileNumber,
@@ -1017,6 +1028,7 @@ function LogRequestModal({
         pincode: normalized.pincode || undefined,
         consentAccepted: normalized.consentAccepted === true,
         consentVersion: consent.version,
+        prescriptionKeys,
       });
 
       onSaved();
@@ -1029,7 +1041,7 @@ function LogRequestModal({
         setValue("consentAccepted", false, { shouldValidate: true });
       }
     }
-  });
+  }, () => prescriptions.requireFiles());
 
   if (!rendered) {
     return null;
@@ -1284,6 +1296,16 @@ function LogRequestModal({
               error={errors.pincode?.message}
               {...register("pincode")}
             />
+
+            <div className="sm:col-span-2">
+              <PrescriptionPicker
+                id="log-request-prescriptions"
+                files={prescriptions.files}
+                onChange={prescriptions.setFiles}
+                errorKey={prescriptions.errorKey}
+                disabled={isSubmitting}
+              />
+            </div>
 
             <div className="sm:col-span-2">
               <ConsentCheckbox
@@ -2152,6 +2174,14 @@ function BloodRequestDetailModal({
                 </Section>
               )}
 
+              {/* PRESCRIPTIONS */}
+              <Section
+                tKey="superAdmin.prescriptions"
+                params={{ count: detail.prescriptions.length }}
+              >
+                <PrescriptionList prescriptions={detail.prescriptions} />
+              </Section>
+
               {/* DONOR CANDIDATES — only recruited for PRBC and Whole Blood */}
               {recruitsDonors ? (
                 <Section
@@ -2545,6 +2575,65 @@ function DonatedByList({ donors }: { donors: SuperAdminDonor[] }) {
           className="mt-2 rounded-lg"
         />
       )}
+    </>
+  );
+}
+
+// Signed links to the recipient's prescription files, opened in a new tab.
+function PrescriptionList({
+  prescriptions,
+}: {
+  prescriptions: SuperAdminPrescription[];
+}) {
+  if (prescriptions.length === 0) {
+    return (
+      <Bilingual
+        tKey="superAdmin.noPrescriptions"
+        as="p"
+        className="text-[12px] text-[var(--color-text-placeholder-alt)]"
+      />
+    );
+  }
+
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {prescriptions.map((prescription, index) => {
+          const isPdf = prescription.contentType === "application/pdf";
+          const Icon = isPdf ? FileText : ImageIcon;
+          return (
+            <a
+              key={prescription.id}
+              href={prescription.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-11 items-center gap-2.5 rounded-lg border border-[var(--color-border-lighter)] bg-[var(--color-surface-alt)] px-3.5 py-2.5 transition hover:border-[var(--color-primary)]"
+            >
+              <Icon size={17} className="shrink-0 text-[var(--color-primary)]" />
+              <div className="min-w-0 flex-1">
+                <Bilingual
+                  tKey="superAdmin.prescriptionFile"
+                  params={{ number: index + 1 }}
+                  as="p"
+                  className="text-[13px] font-bold text-[var(--color-text-body)] sm:text-[12px]"
+                />
+                <p className="text-[12px] text-[var(--color-text-placeholder-alt)] sm:text-[11px]">
+                  {isPdf ? "PDF" : "Image"} · {formatFileSize(prescription.sizeBytes)}
+                </p>
+              </div>
+              <ExternalLink
+                size={15}
+                className="shrink-0 text-[var(--color-text-placeholder-alt)]"
+              />
+            </a>
+          );
+        })}
+      </div>
+      <Bilingual
+        tKey="superAdmin.prescriptionLinkNote"
+        as="p"
+        className="mt-2 text-[11px] text-[var(--color-text-placeholder-alt)]"
+      />
     </>
   );
 }

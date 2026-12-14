@@ -23,6 +23,7 @@ import {
 } from "@/app/components/ui/StickySubmitBar";
 import { FormInput } from "@/app/components/ui/FormInput";
 import { ConsentCheckbox } from "@/app/components/ui/ConsentCheckbox";
+import { PrescriptionPicker } from "@/app/components/ui/PrescriptionPicker";
 import { SuccessModal } from "@/app/components/ui/SuccessModal";
 import {
   buildComponentLimits,
@@ -38,6 +39,7 @@ import {
   submitBloodRequest,
 } from "@/services/recipient/recipientRequestService";
 import { useConsentForm } from "@/app/hooks/useConsentForm";
+import { usePrescriptionFiles } from "@/app/hooks/usePrescriptionFiles";
 import { saveLastRecipientPincode } from "@/services/recipient/recipientSessionStorage";
 import {
   getBloodComponents,
@@ -125,6 +127,8 @@ export function RecipientRegistrationForm() {
     reload: reloadConsent,
   } = useConsentForm(getRecipientConsentForm);
 
+  const prescriptions = usePrescriptionFiles();
+
   const {
     register,
     handleSubmit,
@@ -171,11 +175,13 @@ export function RecipientRegistrationForm() {
   const onSubmit = async (rawData: RecipientRequestInput) => {
     setSubmitError(null);
 
-    if (!consent) return;
+    if (!consent || !prescriptions.requireFiles()) return;
 
     const data = normalizeRecipientForm(rawData);
 
     try {
+      const prescriptionKeys = await prescriptions.upload();
+
       const response = await submitBloodRequest({
         recipientName: data.patientName,
         mobileNumber: data.mobileNumber,
@@ -190,6 +196,7 @@ export function RecipientRegistrationForm() {
         pincode: data.pincode || undefined,
         consentAccepted: data.consentAccepted === true,
         consentVersion: consent.version,
+        prescriptionKeys,
       });
 
       if (data.pincode) {
@@ -223,7 +230,11 @@ export function RecipientRegistrationForm() {
 
   return (
     <>
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className={STICKY_FORM_CLASS}>
+      <form
+        noValidate
+        onSubmit={handleSubmit(onSubmit, () => prescriptions.requireFiles())}
+        className={STICKY_FORM_CLASS}
+      >
         <div className="grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-2 md:gap-x-10 md:gap-y-5">
           <FormInput
             id="patientName"
@@ -522,6 +533,16 @@ export function RecipientRegistrationForm() {
         </div>
 
         <div className="mt-5">
+          <PrescriptionPicker
+            id="prescriptions"
+            files={prescriptions.files}
+            onChange={prescriptions.setFiles}
+            errorKey={prescriptions.errorKey}
+            disabled={isSubmitting}
+          />
+        </div>
+
+        <div className="mt-5">
           <ConsentCheckbox
             id="consentAccepted"
             statementKey="recipient.consentStatement"
@@ -542,7 +563,10 @@ export function RecipientRegistrationForm() {
           </div>
         )}
 
-        <StickySubmitBar ready={isValid} loading={isSubmitting}>
+        <StickySubmitBar
+          ready={isValid && prescriptions.files.length > 0}
+          loading={isSubmitting}
+        >
           <BilingualInline
             tKey="common.submit"
             enClassName="mt-0.5 text-[0.68em] font-normal leading-tight text-white/80"

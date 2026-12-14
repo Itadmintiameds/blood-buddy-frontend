@@ -279,6 +279,16 @@ export const translations = {
       helplineCall: "For urgent help, call our helpline: {number}",
       consentStatement:
         "I confirm the details above are accurate and I agree to them being shared to arrange this blood request.",
+      prescription: "Doctor's Prescription",
+      prescriptionHint:
+        "Attach a photo or PDF of the prescription. JPEG, PNG, WebP or PDF, up to {size} MB.",
+      addPrescription: "Attach prescription",
+      addAnotherPrescription: "Attach another file",
+      removePrescription: "Remove file",
+      prescriptionRequired: "Please attach the doctor's prescription",
+      prescriptionBadType: "Only JPEG, PNG, WebP images or PDF files can be attached",
+      prescriptionTooLarge: "The file must be at most {size} MB",
+      prescriptionTooMany: "At most {max} files can be attached",
 
       searchTitle: "Search Blood Banks & Donors",
       searchByPincode: "Search by pin code or area",
@@ -401,6 +411,10 @@ export const translations = {
       matchedCentres: "Matched Centres ({count})",
       noCentresMatched: "No centres matched this request.",
       donatedBy: "Donated By ({count})",
+      prescriptions: "Prescriptions ({count})",
+      noPrescriptions: "No prescription was attached to this request.",
+      prescriptionFile: "Prescription {number}",
+      prescriptionLinkNote: "Links expire 15 minutes after opening this request. Reopen it if a link stops working.",
       donorCandidates: "Donor Candidates ({count})",
       donorCandidatesTitle: "Donor Candidates",
       donorsNotRecruitedForComponent:
@@ -875,6 +889,16 @@ export const translations = {
       helplineCall: "ತುರ್ತು ಸಹಾಯಕ್ಕಾಗಿ ನಮ್ಮ ಸಹಾಯವಾಣಿಗೆ ಕರೆ ಮಾಡಿ: {number}",
       consentStatement:
         "ಮೇಲಿನ ವಿವರಗಳು ನಿಖರವಾಗಿವೆ ಎಂದು ನಾನು ದೃಢೀಕರಿಸುತ್ತೇನೆ ಮತ್ತು ಈ ರಕ್ತದ ಮನವಿಯನ್ನು ವ್ಯವಸ್ಥೆ ಮಾಡಲು ಅವುಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಲು ನಾನು ಒಪ್ಪುತ್ತೇನೆ.",
+      prescription: "ವೈದ್ಯರ ಚೀಟಿ",
+      prescriptionHint:
+        "ವೈದ್ಯರ ಚೀಟಿಯ ಫೋಟೋ ಅಥವಾ PDF ಲಗತ್ತಿಸಿ. JPEG, PNG, WebP ಅಥವಾ PDF, {size} MB ವರೆಗೆ.",
+      addPrescription: "ವೈದ್ಯರ ಚೀಟಿ ಲಗತ್ತಿಸಿ",
+      addAnotherPrescription: "ಇನ್ನೊಂದು ಫೈಲ್ ಲಗತ್ತಿಸಿ",
+      removePrescription: "ಫೈಲ್ ತೆಗೆದುಹಾಕಿ",
+      prescriptionRequired: "ದಯವಿಟ್ಟು ವೈದ್ಯರ ಚೀಟಿಯನ್ನು ಲಗತ್ತಿಸಿ",
+      prescriptionBadType: "JPEG, PNG, WebP ಚಿತ್ರಗಳು ಅಥವಾ PDF ಫೈಲ್‌ಗಳನ್ನು ಮಾತ್ರ ಲಗತ್ತಿಸಬಹುದು",
+      prescriptionTooLarge: "ಫೈಲ್ ಗರಿಷ್ಠ {size} MB ಇರಬೇಕು",
+      prescriptionTooMany: "ಗರಿಷ್ಠ {max} ಫೈಲ್‌ಗಳನ್ನು ಲಗತ್ತಿಸಬಹುದು",
 
       searchTitle: "ರಕ್ತ ಬ್ಯಾಂಕ್‌ಗಳು ಮತ್ತು ರಕ್ತದಾನಿಗಳನ್ನು ಹುಡುಕಿ",
       searchByPincode: "ಪಿನ್ ಕೋಡ್ ಅಥವಾ ಪ್ರದೇಶದ ಮೂಲಕ ಹುಡುಕಿ",
@@ -997,6 +1021,10 @@ export const translations = {
       matchedCentres: "ಹೊಂದಾಣಿಕೆಯಾದ ಕೇಂದ್ರಗಳು ({count})",
       noCentresMatched: "ಈ ಮನವಿಗೆ ಯಾವುದೇ ಕೇಂದ್ರ ಹೊಂದಾಣಿಕೆಯಾಗಿಲ್ಲ.",
       donatedBy: "ದಾನ ಮಾಡಿದವರು ({count})",
+      prescriptions: "ವೈದ್ಯರ ಚೀಟಿಗಳು ({count})",
+      noPrescriptions: "ಈ ಮನವಿಗೆ ಯಾವುದೇ ವೈದ್ಯರ ಚೀಟಿ ಲಗತ್ತಿಸಿಲ್ಲ.",
+      prescriptionFile: "ವೈದ್ಯರ ಚೀಟಿ {number}",
+      prescriptionLinkNote: "ಈ ಮನವಿಯನ್ನು ತೆರೆದ 15 ನಿಮಿಷಗಳ ನಂತರ ಲಿಂಕ್‌ಗಳು ಅವಧಿ ಮೀರುತ್ತವೆ. ಲಿಂಕ್ ಕೆಲಸ ಮಾಡದಿದ್ದರೆ ಮತ್ತೆ ತೆರೆಯಿರಿ.",
       donorCandidates: "ರಕ್ತದಾನಿ ಅಭ್ಯರ್ಥಿಗಳು ({count})",
       donorCandidatesTitle: "ರಕ್ತದಾನಿ ಅಭ್ಯರ್ಥಿಗಳು",
       donorsNotRecruitedForComponent:

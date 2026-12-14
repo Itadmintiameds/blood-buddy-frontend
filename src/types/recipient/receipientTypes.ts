@@ -36,6 +36,18 @@ export interface BloodRequestPayload {
   consentAccepted: boolean;
   // Version of the consent wording shown (GET /public/blood-requests/consent).
   consentVersion: string;
+  // Keys of the prescription files already uploaded (see uploadPrescriptions);
+  // 1 to 5 required.
+  prescriptionKeys: string[];
+}
+
+// bloodbuddy.backend.dto.request.PrescriptionUploadResponse: where to PUT one
+// prescription file, and the headers that PUT must carry.
+export interface PrescriptionUploadResponse {
+  key: string;
+  uploadUrl: string;
+  headers: Record<string, string>;
+  expiresAt: string;
 }
 
 // bloodbuddy.backend.dto.request.BloodRequestResponse

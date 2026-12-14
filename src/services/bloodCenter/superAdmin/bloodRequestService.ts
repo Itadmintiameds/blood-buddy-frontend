@@ -7,6 +7,7 @@ import type {
   SuperAdminBloodRequestStats,
   SuperAdminBloodRequestSummary,
   SuperAdminDonor,
+  SuperAdminPrescription,
   UpdateBloodRequestInput,
 } from "@/types/bloodCenter/superAdmin/superAdminTypes";
 import type { PageRequest } from "@/services/bloodCenter/superAdmin/dashboardService";
@@ -50,6 +51,23 @@ interface BloodRequestDetailResponse extends BloodRequestSummaryResponse {
   matchedCentres: BloodCentreResponse[];
   donatedBy: DonorRegistrationResponse[];
   donorCandidates: DonorRegistrationResponse[];
+  prescriptions: PrescriptionResponse[];
+}
+
+interface PrescriptionResponse {
+  prescriptionId: number;
+  contentType: string;
+  sizeBytes: number;
+  url: string;
+}
+
+function toPrescription(response: PrescriptionResponse): SuperAdminPrescription {
+  return {
+    id: response.prescriptionId,
+    contentType: response.contentType,
+    sizeBytes: response.sizeBytes,
+    url: response.url,
+  };
 }
 
 function toSummary(
@@ -120,6 +138,7 @@ function toDetail(
     matchedCentres: (response.matchedCentres ?? []).map(toCentre),
     donatedBy: (response.donatedBy ?? []).map(toDonor),
     donorCandidates: (response.donorCandidates ?? []).map(toDonor),
+    prescriptions: (response.prescriptions ?? []).map(toPrescription),
   };
 }
 

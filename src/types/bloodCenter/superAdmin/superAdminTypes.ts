@@ -207,4 +207,14 @@ export interface SuperAdminBloodRequestDetail extends SuperAdminBloodRequestSumm
   matchedCentres: SuperAdminBloodRequestCentre[];
   donatedBy: SuperAdminDonor[];
   donorCandidates: SuperAdminDonor[];
+  prescriptions: SuperAdminPrescription[];
+}
+
+// bloodbuddy.backend.dto.request.PrescriptionResponse. `url` is a signed link
+// that expires 15 minutes after the detail was loaded.
+export interface SuperAdminPrescription {
+  id: number;
+  contentType: string;
+  sizeBytes: number;
+  url: string;
 }
